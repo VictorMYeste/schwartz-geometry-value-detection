@@ -3,7 +3,8 @@
 This document summarizes the artifacts associated with the paper experiments on
 **theory-aware, sentence-level Schwartz value detection** with a circular
 output-space geometry, training-time geometry-aware objectives, a post-hoc
-structured energy decoder, and a bounded zero-shot LLM diagnostic. It is intended
+structured energy decoder, a bounded zero-shot LLM diagnostic, and a blind human
+evaluation of the decoder's edits. It is intended
 to support reproducibility, responsible release, and the ACL/EMNLP author-checklist
 recommendation to document data and model artifacts.
 
@@ -23,14 +24,17 @@ The repository is intended to release:
   bundles.
 - Aggregate metrics and derived result tables.
 - Model predictions (test and validation) as gzipped files, where permitted by the
-  dataset usage agreement.
+  dataset usage agreement, and the LLM answers.
+- Human-evaluation results with IDs, label-set sources, and answers only.
 
 The repository is not intended to release:
 
 - Raw benchmark texts.
 - Any derived artifact that would reproduce verbatim restricted dataset text.
-- Fine-tuned DeBERTa checkpoints or third-party instruction-tuned LLM weights
-  (e.g., Qwen).
+- Fine-tuned DeBERTa and RoBERTa checkpoints or third-party instruction-tuned LLM
+  weights (Qwen, Llama).
+- The human-evaluation workbooks, which contain benchmark sentences, and the
+  annotators' free-text comments.
 
 ## 2. Dataset Documentation
 
@@ -166,8 +170,8 @@ derived.
 
 ### Fine-Tuned DeBERTa Models
 
-All supervised systems share one architecture: a `microsoft/deberta-v3-base` encoder
-with a linear head mapping the pooled sentence representation to 19 logits, with
+The main supervised systems share one architecture: a `microsoft/deberta-v3-base`
+encoder with a linear head mapping the pooled sentence representation to 19 logits, with
 sigmoid outputs. They differ only in the training objective and an optional post-hoc
 decoding step.
 
@@ -215,12 +219,39 @@ Checkpoint release policy:
   reproduced without retraining. Users must obtain the official dataset separately to
   reproduce training itself.
 
+### Second Encoder: RoBERTa-large
+
+`FacebookAI/roberta-large` repeats the main comparison on a second encoder family:
+
+- Same architecture, training settings, seeds, and threshold tuning as DeBERTa, except
+  a sequence length of 512 tokens (RoBERTa's position limit).
+- Learning rate `1e-5`, confirmed by a one-seed validation check over
+  `{5e-6, 1e-5, 2e-5}`. The GeoLoss weight `λ = 0.01` is not retuned.
+- Three objectives over five seeds: BCE, Schwartz GeoLoss, and random-order GeoLoss.
+- The decoder's weights are selected on RoBERTa validation with the same rule. It picks
+  the same setting as on DeBERTa for all five seeds.
+- Prediction files keep the code's `deberta_<method>` prefix and name the encoder,
+  e.g. `deberta_bce_seed42_roberta-large_test.jsonl.gz`.
+
+### Ensembles
+
+- **Five-seed BCE ensembles** of each encoder: test and validation probabilities
+  averaged over the five seeds, with per-label thresholds retuned on validation
+  (`results/ensemble/`, `results/ensemble_roberta-large/`).
+- **A published ensemble**: the soft-voting DeBERTa ensemble of Yeste & Rosso
+  (2026, arXiv 2601.14172), Macro-F1 0.332 on the same test split. Its validation and
+  test probabilities (IDs and 19 probabilities, no text) are imported from that
+  paper's public repository and kept under `results/external/`, with its own rule of
+  one global threshold tuned on validation.
+
 ### Zero-Shot LLM Diagnostic Configuration
 
-The diagnostic evaluates a zero-shot instruction-tuned LLM using prompts and
+The diagnostic evaluates zero-shot instruction-tuned LLMs using prompts and
 configuration files, not fine-tuning:
 
-- `Qwen/Qwen2.5-72B-Instruct`
+- `Qwen/Qwen2.5-72B-Instruct`, in the original wording of each prompt and in two
+  meaning-preserving paraphrases
+- `meta-llama/Llama-3.3-70B-Instruct`, in the original wording
 
 LLM configuration notes:
 
@@ -238,6 +269,10 @@ LLM artifact release policy:
 - Third-party model weights are not redistributed.
 - The repository releases only prompts, configs, scripts, and derived outputs that
   are permitted under the dataset and model-provider terms.
+- The released predictions include each model's raw answer. Every answer was checked
+  for text copied from the dataset before release. Two answers that quoted their test
+  sentence read `[removed: quotes the dataset sentence]`. Their parsed label lists
+  were empty, so no metric changes.
 - Users must follow the model provider's license and access requirements.
 
 ## 5. Evaluation and Result Artifacts
@@ -257,10 +292,16 @@ Significance testing uses paired bootstrap tests (2,000 resamples): a seed-level
 bootstrap against the BCE baseline for the supervised systems, and sample-level
 bootstrap tests on the shared test set for the decoder-control and LLM comparisons.
 
+Whether a decoder gain depends on the true Schwartz order is tested against 1,000
+random circular orders run through the identical decoder at the same weights, on each
+seed, on both ensembles, and on the published ensemble (`results/decoder_external*/`).
+The same script reports how the decoder's additions and removals compare with the
+gold labels.
+
 The canonical final-result workflow is:
 
 ```bash
-python3 scripts/aggregate_results.py
+python3 scripts/aggregate_results.py --pattern "*deberta-v3-base*.json"
 python3 scripts/make_decoder_paper_assets.py
 python3 scripts/make_llm_diagnostic_assets.py
 ```
@@ -282,6 +323,20 @@ result files publicly, inspect them for restricted text; if an artifact includes
 target sentences, release the script needed to regenerate it instead of the artifact
 itself.
 
+### Human Evaluation
+
+A blind pairwise study compares, for 150 test sentences the decoder edits, the
+thresholded label set with the decoded one. Its protocol and analysis were fixed in
+`HUMAN_EVAL_PROTOCOL.md` before any answer was returned.
+
+- Three volunteer annotators, fluent in English, unfamiliar with Schwartz's theory,
+  and not involved in the work. They see no system names, gold labels, or circular
+  order.
+- The annotation workbooks contain benchmark sentences and are not released.
+- `results/human_eval/` holds IDs, which system was shown on each side, and the
+  answers. Annotators are numbered, not named. Their free-text comments are not
+  released.
+
 ## 6. Reproducibility Notes
 
 To reproduce the paper results, users need:
@@ -289,15 +344,18 @@ To reproduce the paper results, users need:
 - Authorized access to the official Touché24-ValueEval dataset.
 - This repository's source code and configuration files.
 - The Python environment specified by `requirements.txt` and `pyproject.toml`.
-- Access to `microsoft/deberta-v3-base` and `Qwen/Qwen2.5-72B-Instruct` from Hugging
-  Face.
-- Sufficient GPU resources (at least two visible 24 GB GPUs for the 72B diagnostic).
+- Access to `microsoft/deberta-v3-base`, `FacebookAI/roberta-large`,
+  `Qwen/Qwen2.5-72B-Instruct`, and the gated `meta-llama/Llama-3.3-70B-Instruct`
+  from Hugging Face.
+- Sufficient GPU resources (at least two visible 24 GB GPUs for the 70B and 72B
+  diagnostics).
 
 Recommended setup and launch commands are documented in `README.md`,
 [`INSTALL.md`](INSTALL.md), and [`EXPERIMENT_PROTOCOL.md`](EXPERIMENT_PROTOCOL.md).
 
 Cluster launchers are provided for the Sirius and UEV environments (tuning, final
-supervised runs, the energy-decoder bootstraps, and the Qwen diagnostic). The
+supervised runs, the RoBERTa learning-rate check, the energy-decoder bootstraps, and
+the LLM diagnostic). The
 released predictions allow the full analysis pipeline to be reproduced without
 retraining, after decompressing them with
 `gunzip -k results/predictions/*.jsonl.gz`.

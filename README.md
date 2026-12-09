@@ -10,7 +10,7 @@ This repository supports the paper's experiments on **theory-aware, sentence-lev
 Schwartz value detection**: encoding the 19 refined Schwartz values as a circular
 output-space geometry and using it as a soft inductive bias through training-time
 objectives, a post-hoc structured energy decoder, and a bounded zero-shot LLM
-diagnostic.
+diagnostic, with a blind human evaluation of the decoder's edits.
 
 If you use this code, configurations, released predictions, or derived results,
 please cite the paper. See [Citation](#citation).
@@ -55,8 +55,8 @@ presence label per value:
 value is active = attained OR constrained
 ```
 
-On a fixed `microsoft/deberta-v3-base` classifier, the paper compares two ways of
-injecting the geometry:
+On `microsoft/deberta-v3-base` classifiers, with `FacebookAI/roberta-large` as a
+second encoder, the paper compares two ways of injecting the geometry:
 
 - **Training-time geometry-aware objectives** (`GeoLoss`, `GeoSmooth`), which add a
   circular-distance penalty or geometry-smoothed soft targets to a BCE or
@@ -65,12 +65,22 @@ injecting the geometry:
   fixed and re-decodes whole label sets to reward compatible neighbors and penalize
   opposing values.
 
-A bounded **Qwen2.5-72B-Instruct** diagnostic tests whether supplying the continuum
-at inference time can match supervised structured prediction. The central finding is
-that the decoder makes label sets measurably more coherent with the continuum at no
-cost to Macro-F1/Micro-F1, and only for the **true** Schwartz ordering — not for a
-random circular permutation or an empirical co-occurrence graph run through the
-identical decoder.
+A bounded zero-shot diagnostic with **Qwen2.5-72B-Instruct** (three wordings of each
+prompt) and **Llama-3.3-70B-Instruct** tests whether supplying the continuum at
+inference time can match supervised structured prediction. A blind pairwise study
+asks whether readers prefer the decoder's label sets.
+
+The central finding is that the decoder makes label sets more coherent with the
+continuum at no cost to Macro-F1 or Micro-F1. This holds on both encoders, on their
+five-seed ensembles, and on a published DeBERTa ensemble (Macro-F1 0.332). The
+coherence gain belongs to the **true** Schwartz order: on every one of these systems,
+none of 1,000 random circular orders run through the identical decoder matches it
+(p = 0.001). On the single models, an empirical co-occurrence graph in the same decoder
+does not match it either, and the small Macro-F1 gain is also order-specific. The
+training penalty helps little, and a scrambled order helps as much. Readers judging
+blind show no clear overall preference but favor the values the decoder adds.
+Prompted with the theory, both LLMs shift toward the circle but stay well below the
+supervised classifier.
 
 ---
 
@@ -82,16 +92,23 @@ This repository contains:
 - The Schwartz circular geometry: angular positions, the circular-distance matrix,
   and its neighbor and opposite relations, plus random and empirical control
   geometries.
-- Supervised DeBERTa-v3-base training/evaluation with BCE and Asymmetric Loss.
+- Supervised training/evaluation with BCE and Asymmetric Loss on DeBERTa-v3-base,
+  and on RoBERTa-large as a second encoder.
 - Geometry-aware training objectives: `GeoLoss` and `GeoSmooth`.
 - The post-hoc Schwartz-aware structured **energy decoder** and its controls.
+- Five-seed probability ensembles, an importer for a published ensemble's
+  predictions, and an evaluation of the decoder's edits against gold with a
+  1,000-order random-permutation null.
 - Theory-aware evaluation metrics and paired bootstrap significance tests.
-- A zero-shot Qwen2.5-72B-Instruct diagnostic with definitions-only and continuum
-  prompts.
+- A zero-shot LLM diagnostic with definitions-only and continuum prompts:
+  Qwen2.5-72B-Instruct in three prompt wordings and Llama-3.3-70B-Instruct.
+- The protocol, item sampling, and analysis of a blind pairwise human evaluation,
+  with its results (IDs and answers only).
 - Slurm launchers for the Sirius and UEV cluster environments.
 - Analysis scripts that generate the paper tables, figures, and qualitative
   examples.
-- Released model predictions (test and validation) as gzipped artifacts.
+- Released model predictions (test and validation) as gzipped artifacts, and the
+  LLM answers.
 - Artifact documentation for responsible release and reproducibility.
 
 This repository does **not** redistribute the benchmark texts or fine-tuned model
@@ -109,7 +126,7 @@ schwartz-geometry-value-detection/
   data/
     raw/                      # Expected location for the restricted dataset files
   scripts/
-    train_deberta.py          # Supervised DeBERTa training/evaluation
+    train_deberta.py          # Supervised training/evaluation (DeBERTa, RoBERTa)
     eval_deberta.py           # Evaluation of saved predictions
     schwartz_energy_decoder.py # Structured energy decoder, controls, and ablations
     geometry_aware_calibration.py
@@ -120,7 +137,14 @@ schwartz-geometry-value-detection/
     bootstrap_energy_decoder_controls.py
     bootstrap_llm_diagnostic.py
     compute_decoder_edit_rate.py
-    run_qwen_llm_diagnostic.py # Qwen2.5-72B zero-shot diagnostic
+    build_bce_ensemble.py     # Five-seed probability ensemble
+    import_external_ensemble.py # Published ensemble's probabilities -> results/external/
+    eval_decoder_edits_external.py # Edits vs gold, 1,000-order random-order null
+    analyze_gold_geometry.py  # Gold labels: value presence vs value stance
+    sample_paper_examples.py  # Decoder-edit examples (IDs only)
+    sample_human_eval_items.py # Human-evaluation items and workbooks
+    analyze_human_eval.py     # Human-evaluation analysis
+    run_qwen_llm_diagnostic.py # Zero-shot LLM diagnostic (Qwen, Llama)
     eval_llm_diagnostic.py
     make_decoder_paper_assets.py
     make_llm_diagnostic_assets.py
@@ -137,10 +161,18 @@ schwartz-geometry-value-detection/
   tests/                      # Unit tests
   results/
     predictions/              # Released model predictions (gzipped .jsonl.gz)
-    analysis/paper_tables/    # Derived tables backing the paper
+    analysis/paper_tables/    # Derived tables backing the paper (DeBERTa)
+    analysis/paper_tables_roberta-large/
+    ensemble/, ensemble_roberta-large/ # Five-seed ensembles
+    external/                 # Imported published-ensemble predictions
+    decoder_external*/        # Edit outcomes and the 1,000-order null
+    llm_diagnostic/           # LLM predictions and metrics
+    gold_geometry/            # Gold-label geometry
+    human_eval/               # Human-evaluation results (IDs and answers)
   paper/                      # Paper source and derived tables/figures
   INSTALL.md                  # Environment setup
   EXPERIMENT_PROTOCOL.md      # End-to-end experiment protocol
+  HUMAN_EVAL_PROTOCOL.md      # Human-evaluation protocol, fixed before annotation
   artifact_documentation.md   # Dataset/model/artifact documentation
 ```
 
@@ -304,7 +336,8 @@ python3 scripts/run_qwen_llm_diagnostic.py \
 
 ## Reproducing the Paper
 
-The controlled backbone is `microsoft/deberta-v3-base`. Each supervised
+The controlled backbone is `microsoft/deberta-v3-base`, and `FacebookAI/roberta-large`
+is the second encoder (BCE, Schwartz GeoLoss, and random GeoLoss). Each supervised
 configuration is run with five seeds (`42, 7, 1701, 11, 1984`); mean and standard
 deviation are reported over seeds. The full protocol is documented in
 [`EXPERIMENT_PROTOCOL.md`](EXPERIMENT_PROTOCOL.md).
@@ -341,7 +374,7 @@ geometry-aware objectives on the Asymmetric-Loss base (Appendix).
 ### 3. Aggregate Supervised Results and Significance
 
 ```bash
-python3 scripts/aggregate_results.py
+python3 scripts/aggregate_results.py --pattern "*deberta-v3-base*.json"
 python3 scripts/bootstrap_seed_significance.py \
   --seed_level_csv results/analysis/paper_tables/seed_level_results.csv \
   --output results/analysis/paper_tables/bootstrap_seed_significance.csv \
@@ -382,6 +415,20 @@ python3 scripts/make_decoder_paper_assets.py
 python3 scripts/make_llm_diagnostic_assets.py
 ```
 
+### 7. Further Analyses
+
+The remaining analyses have their commands in the
+[Additional Analyses](EXPERIMENT_PROTOCOL.md#additional-analyses) section of the
+protocol:
+
+- the RoBERTa-large runs, with their tables, decoder, and ensemble;
+- the five-seed ensembles and the decoder's edits against gold, with the 1,000-order
+  null;
+- the decoder on the published 0.332 ensemble;
+- the gold-label geometry (value presence vs value stance);
+- the paraphrased prompts and the Llama-3.3-70B-Instruct runs;
+- the human evaluation.
+
 ---
 
 ## Configuration Inventory
@@ -406,6 +453,14 @@ configs/asl_based/deberta_schwartz_geoloss.yaml
 configs/asl_based/deberta_schwartz_geosmooth.yaml
 ```
 
+### Second Encoder (RoBERTa-large)
+
+```text
+configs/roberta_large_bce.yaml
+configs/roberta_large_schwartz_geoloss.yaml
+configs/roberta_large_random_geoloss.yaml
+```
+
 ### Structured Energy Decoder
 
 ```text
@@ -417,6 +472,10 @@ configs/schwartz_energy_decoder.yaml
 ```text
 configs/llm_qwen_definitions_only.yaml
 configs/llm_qwen_schwartz_continuum.yaml
+configs/llm_qwen_definitions_only_paraphrase{1,2}.yaml
+configs/llm_qwen_schwartz_continuum_paraphrase{1,2}.yaml
+configs/llm_llama_definitions_only.yaml
+configs/llm_llama_schwartz_continuum.yaml
 ```
 
 ---
@@ -439,7 +498,8 @@ sbatch scripts/bootstrap_slurm_venv.sh
 ```bash
 sbatch scripts/run_sirius_tuning.sh
 sbatch scripts/run_sirius_final_supervised.sh
-sbatch scripts/run_sirius_qwen_llm_diagnostic.sh
+sbatch scripts/run_sirius_roberta_lr_check.sh
+sbatch scripts/run_sirius_qwen_llm_diagnostic.sh   # also runs the Llama configs
 ```
 
 ### UEV Cluster
@@ -456,7 +516,8 @@ Notes:
 
 - The launchers expect the bootstrapped project venv at `.venv` and the
   `.venv/.bootstrap_complete` marker created by `scripts/bootstrap_slurm_venv.sh`.
-- Large LLM launchers require Hugging Face access to Qwen2.5-72B-Instruct.
+- Large LLM launchers require Hugging Face access to Qwen2.5-72B-Instruct and to the
+  gated Llama-3.3-70B-Instruct.
 - Resumability is implemented through prediction/metrics file existence checks.
 
 ---
@@ -466,7 +527,7 @@ Notes:
 The canonical final-analysis commands are:
 
 ```bash
-python3 scripts/aggregate_results.py
+python3 scripts/aggregate_results.py --pattern "*deberta-v3-base*.json"
 python3 scripts/make_decoder_paper_assets.py
 python3 scripts/make_llm_diagnostic_assets.py
 ```
@@ -502,6 +563,16 @@ the **model predictions** needed to reproduce every table without retraining, un
   per-label thresholds; the resulting threshold values are also in
   `results/analysis/paper_tables/threshold_table.csv`.
 
+RoBERTa-large files keep the code's `deberta_<method>` prefix and name the encoder,
+e.g. `deberta_bce_seed42_roberta-large_test.jsonl.gz`. The five-seed ensembles are
+under `results/ensemble/` and `results/ensemble_roberta-large/`, and the imported
+published ensemble under `results/external/`, in the same gzipped format
+(`gunzip -k results/{ensemble,ensemble_roberta-large,external}/predictions/*.jsonl.gz`).
+
+The LLM predictions are under `results/llm_diagnostic/predictions/`, one `.jsonl` per
+model, prompt, and wording, with each model's raw answer. Two answers that quoted their
+test sentence are replaced by `[removed: quotes the dataset sentence]`.
+
 Decompress before running the analysis scripts:
 
 ```bash
@@ -522,11 +593,14 @@ Publicly releasable artifacts:
 - Prompt templates.
 - Aggregate metrics and derived analysis tables.
 - Model predictions (test and validation), released as gzipped files.
+- Human-evaluation results with IDs, label-set sources, and answers only.
 
 Not publicly redistributed:
 
 - Raw benchmark texts and any artifact reproducing verbatim restricted text.
 - Fine-tuned model weights and third-party LLM weights.
+- The human-evaluation workbooks, which contain benchmark sentences, and the
+  annotators' free-text comments.
 
 Users must obtain the dataset and gated models separately and comply with their
 licenses and access terms.

@@ -374,9 +374,14 @@ After seed-level evaluations are complete, aggregate paper-ready CSVs:
 ```bash
 python3 scripts/aggregate_results.py \
   --results_dir results/logs \
+  --pattern "*deberta-v3-base*.json" \
   --output_dir results/analysis/paper_tables \
   --split test
 ```
+
+The pattern keeps the RoBERTa-large runs, which share `results/logs/`, out of the
+DeBERTa tables. Without it the default `*.json` mixes the two encoders. With it the
+command reproduces the released tables exactly.
 
 This writes:
 
@@ -403,6 +408,15 @@ python3 scripts/bootstrap_seed_significance.py \
   --threshold_source provided \
   --n_iterations 2000 \
   --seed 42
+```
+
+The revision also compares Schwartz GeoLoss with its random-order control directly:
+
+```bash
+python3 scripts/bootstrap_seed_significance.py \
+  --seed_level_csv results/analysis/paper_tables/seed_level_results.csv \
+  --output results/analysis/paper_tables/bootstrap_seed_significance_vs_random.csv \
+  --baseline random_geoloss --methods schwartz_geoloss --n_iterations 2000
 ```
 
 The output reports method-baseline deltas, confidence intervals, two-sided
@@ -929,8 +943,10 @@ experiment, not as part of the main prompt-vs-decoder diagnostic.
 
 ## Additional Analyses
 
-These analyses extend the main study. All of them run on saved predictions or on
-the gold labels unless marked GPU; none writes sentence text to its outputs.
+These analyses extend the main study. All of them run on saved predictions or
+on the gold labels unless marked GPU. None writes sentence text into the repository.
+The human-evaluation workbooks and the source file for the paraphrased examples hold
+text, so they are written outside it.
 
 ### Matched random-geometry decoder control
 
@@ -1033,21 +1049,134 @@ partition allows at most 3 days, so pass `--time`:
 ```bash
 LLM_CONFIGS="configs/llm_qwen_definitions_only_paraphrase1.yaml configs/llm_qwen_schwartz_continuum_paraphrase1.yaml" \
   sbatch --job-name=sgvd-qwen-p1 --time=36:00:00 scripts/run_sirius_qwen_llm_diagnostic.sh
-LLM_CONFIGS="configs/llm_llama_definitions_only.yaml configs/llm_llama_schwartz_continuum.yaml" \
+LLM_CONFIGS="configs/llm_qwen_definitions_only_paraphrase2.yaml configs/llm_qwen_schwartz_continuum_paraphrase2.yaml" \
+  sbatch --job-name=sgvd-qwen-p2 --time=36:00:00 scripts/run_sirius_qwen_llm_diagnostic.sh
+HF_HUB_OFFLINE=1 LLM_CONFIGS="configs/llm_llama_definitions_only.yaml configs/llm_llama_schwartz_continuum.yaml" \
   sbatch --job-name=sgvd-llama33 --time=36:00:00 scripts/run_sirius_qwen_llm_diagnostic.sh
 ```
 
-### Second encoder: RoBERTa-large (GPU)
+Download the Llama weights into the Hugging Face cache first (on the login node) and
+submit with `HF_HUB_OFFLINE=1`, so the job reads only the cache. A first attempt that
+downloaded inside the job failed partway through the download.
+
+Each pair of prompts then gets the same sample-level bootstrap as the original Qwen
+run, against the DeBERTa decoder outputs (the default `--decoder_output_dir`):
 
 ```bash
-sbatch scripts/run_sirius_roberta_lr_check.sh     # BCE, seed 42, validation only; one LR per task
-# set the chosen learning_rate in configs/roberta_large_{bce,schwartz_geoloss}.yaml, then:
+P=results/llm_diagnostic/predictions
+python3 scripts/bootstrap_llm_diagnostic.py --bootstrap_iterations 2000 \
+  --llm_definitions_path $P/llama_Llama-3.3-70B-Instruct_definitions_only_test.jsonl \
+  --llm_continuum_path   $P/llama_Llama-3.3-70B-Instruct_schwartz_continuum_test.jsonl \
+  --output_dir results/analysis/llm_diagnostic_bootstrap_llama
+for v in 1 2; do
+  python3 scripts/bootstrap_llm_diagnostic.py --bootstrap_iterations 2000 \
+    --llm_definitions_path $P/qwen_Qwen2.5-72B-Instruct_definitions_only_paraphrase${v}_test.jsonl \
+    --llm_continuum_path   $P/qwen_Qwen2.5-72B-Instruct_schwartz_continuum_paraphrase${v}_test.jsonl \
+    --output_dir results/analysis/llm_diagnostic_bootstrap_qwen_paraphrase${v}
+done
+```
+
+The comparison names in these outputs keep the `qwen_` prefix whatever the model
+(`qwen_continuum_vs_bce_thresholding` in the Llama folder compares Llama). The parser
+is the same strict one for every model. Llama's higher invalid rate under the
+definitions prompt comes from answers that copy a label together with its
+definition, which the parser rejects.
+
+The released prediction files include each model's raw answer. Before release, every
+answer was checked against its own test sentence (5-word windows) and the whole file
+against all splits (7-word windows). Two answers quoted their sentence (Llama,
+definitions prompt, and Qwen, circle prompt, paraphrase 2). Their `raw_output` and
+`unknown_labels` read `[removed: quotes the dataset sentence]`. Their parsed label
+lists were empty, so no metric changes.
+
+### Second encoder: RoBERTa-large (GPU, then CPU)
+
+`FacebookAI/roberta-large` with the DeBERTa training setup, except `max_length: 512`
+(RoBERTa's position limit). The GeoLoss weight (λ = 0.01) is not retuned. A short
+learning-rate check (BCE, seed 42, validation only) found 1e-5 best (validation
+Macro-F1 0.3220, against 0.3186 at 5e-6 and 0.3125 at 2e-5), the value the configs
+already use.
+
+```bash
+sbatch scripts/run_sirius_roberta_lr_check.sh   # one learning rate per task -> results/tuning/roberta_large_lr_check/
 FINAL_CONFIGS="configs/roberta_large_bce.yaml configs/roberta_large_schwartz_geoloss.yaml" \
   sbatch --array=0-9%4 scripts/run_sirius_final_supervised.sh
+FINAL_CONFIGS="configs/roberta_large_random_geoloss.yaml" \
+  sbatch --array=0-4 scripts/run_sirius_final_supervised.sh
+```
+
+The random-order GeoLoss control was added after the first ten runs, because
+Schwartz GeoLoss raised Macro-AUPRC over BCE in all five RoBERTa seeds. The file names
+keep the code's fixed `deberta_<method>` prefix and add the encoder
+(`deberta_bce_seed42_roberta-large_test.jsonl`), so they sit next to the DeBERTa files
+without overwriting them.
+
+Tables and seed-level significance, as in steps 6 and 7:
+
+```bash
+R=results/analysis/paper_tables_roberta-large
+python3 scripts/aggregate_results.py --pattern "*roberta-large_test_metrics.json" --output_dir $R
+python3 scripts/bootstrap_seed_significance.py --seed_level_csv $R/seed_level_results.csv \
+  --output $R/bootstrap_seed_significance.csv --n_iterations 2000
+python3 scripts/bootstrap_seed_significance.py --seed_level_csv $R/seed_level_results.csv \
+  --output $R/bootstrap_seed_significance_vs_random.csv \
+  --baseline random_geoloss --methods schwartz_geoloss --n_iterations 2000
+```
+
+Decoder, as in step 9 with the full family only. The weights are selected on RoBERTa
+validation with the same Pareto rule, which picks α 0.1, β 0.2, γ 0 on all five seeds,
+as on DeBERTa:
+
+```bash
+python3 scripts/schwartz_energy_decoder.py --model_slug roberta-large \
+  --families full --objectives standard pareto_99 \
+  --bootstrap_iterations 0 --max_error_examples 0 \
+  --output_dir results/analysis/schwartz_energy_decoder_roberta-large_controls
+python3 scripts/schwartz_energy_decoder.py --model_slug roberta-large \
+  --families full --objectives standard pareto_99 --bootstrap_iterations 2000 \
+  --output_dir results/analysis/schwartz_energy_decoder_bootstrap_examples_full_roberta-large
+```
+
+The second command takes about four hours on CPU. Its error-example table carries the
+licence placeholder instead of the sentence.
+
+Five-seed ensemble and the edit evaluation with the 1,000-order null, as for DeBERTa:
+
+```bash
+python3 scripts/build_bce_ensemble.py --model-slug roberta-large   # results/ensemble_roberta-large/
+python3 scripts/eval_decoder_edits_external.py --model-slug roberta-large \
+  --systems seeds,ensemble --constructions matched \
+  --out-dir results/decoder_external_roberta-large
 ```
 
 ### Human evaluation
 
-See `HUMAN_EVAL_PROTOCOL.md` (fixed before any annotation was returned),
-`scripts/sample_human_eval_items.py` and `scripts/analyze_human_eval.py`. The
-annotation workbooks contain dataset text and are kept outside the repository.
+The design, the measures and the analysis are in `HUMAN_EVAL_PROTOCOL.md`, fixed
+before any annotation was returned. The items come from the DeBERTa BCE model of seed
+42 with the frozen decoder. The workbooks and their key contain dataset text, so both
+scripts read and write them outside the repository (`../human-eval/` by default):
+
+```bash
+python3 scripts/sample_human_eval_items.py --out-dir ../human-eval
+# annotators return values_annotation_<n>_filled.xlsx; then:
+python3 scripts/analyze_human_eval.py ../human-eval/values_annotation_{1,2,3}_filled.xlsx \
+  --key ../human-eval/key.csv --comments-out ../human-eval/comments.csv
+```
+
+The analysis takes exactly three files. `--check` runs only the completeness and
+attention checks. If a file falls below the attention bar (10 of 15) the script stops,
+and the file is replaced by a reserve annotator's (`--allow-excluded` overrides this).
+All three returned files passed. The analysis writes `results/human_eval/`:
+
+- `judgments.csv`: one row per annotator and item (attention checks included), with
+  IDs, edit type, which system was shown as A and as B, and the answer;
+- `items.csv`: each item's three answers, its majority and how the edit fares against
+  gold;
+- `by_edit_type.csv`: the decisive items and the share favoring the decoded set, per
+  edit type;
+- `summary.json`: the primary measure with its bootstrap CI and sign test, the
+  per-annotator results, Krippendorff's α and the attention checks.
+
+These files carry IDs, labels and answers only. Annotators are numbered. Their
+free-text comments go to the `--comments-out` file outside the repository and are not
+released.
