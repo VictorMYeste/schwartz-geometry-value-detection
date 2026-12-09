@@ -1,0 +1,76 @@
+{
+  "n_annotators": 3,
+  "files_analysed": [
+    1,
+    2,
+    3
+  ],
+  "n_items": 150,
+  "majority_counts": {
+    "decoded": 69,
+    "thresholded": 54,
+    "no preference": 27
+  },
+  "primary": {
+    "share_decoded_among_decisive": 0.5609756097560976,
+    "prefer_decoded": 69,
+    "decisive": 123,
+    "bootstrap_ci95": [
+      0.4715447154471545,
+      0.6470588235294118
+    ],
+    "sign_test_p_two_sided": 0.20664710898494326
+  },
+  "pooled_judgments": {
+    "share_decoded": 0.5518134715025906,
+    "prefer_decoded": 213,
+    "decisive": 386
+  },
+  "per_annotator": {
+    "1": {
+      "share_decoded": 0.5486725663716814,
+      "prefer_decoded": 62,
+      "decisive": 113,
+      "no_difference": 37,
+      "blank_or_invalid": 0
+    },
+    "2": {
+      "share_decoded": 0.5365853658536586,
+      "prefer_decoded": 66,
+      "decisive": 123,
+      "no_difference": 27,
+      "blank_or_invalid": 0
+    },
+    "3": {
+      "share_decoded": 0.5666666666666667,
+      "prefer_decoded": 85,
+      "decisive": 150,
+      "no_difference": 0,
+      "blank_or_invalid": 0
+    }
+  },
+  "krippendorff_alpha_nominal": 0.0845369031566292,
+  "krippendorff_alpha_ordinal": 0.14971086765555652,
+  "attention_accuracy": {
+    "1": 0.6666666666666666,
+    "2": 0.9333333333333333,
+    "3": 0.7333333333333333
+  },
+  "majority_vs_gold_outcome": {
+    "improved": {
+      "decoded": 22,
+      "no preference": 6,
+      "thresholded": 8
+    },
+    "unchanged": {
+      "decoded": 32,
+      "no preference": 16,
+      "thresholded": 28
+    },
+    "worsened": {
+      "decoded": 15,
+      "no preference": 5,
+      "thresholded": 18
+    }
+  }
+}

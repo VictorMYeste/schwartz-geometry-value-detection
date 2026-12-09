@@ -1,0 +1,151 @@
+text_id,sent_id,edit_type,annotator_1,annotator_2,annotator_3,majority,gold_outcome
+BG_007,30,removal,thresholded,decoded,decoded,decoded,improved
+BG_031,5,removal,none,thresholded,decoded,no preference,improved
+BG_039,18,removal,none,decoded,decoded,decoded,improved
+BG_044,23,removal,thresholded,decoded,decoded,decoded,unchanged
+BG_044,27,addition,none,thresholded,thresholded,thresholded,unchanged
+BG_059,12,addition,decoded,thresholded,thresholded,thresholded,unchanged
+BG_062,25,addition,decoded,decoded,decoded,decoded,unchanged
+BG_097,17,addition,decoded,decoded,decoded,decoded,improved
+BG_108,4,removal,thresholded,decoded,decoded,decoded,improved
+BG_119,21,removal,none,decoded,thresholded,no preference,worsened
+BG_121,2,addition,decoded,decoded,thresholded,decoded,unchanged
+BG_123,23,removal,decoded,decoded,thresholded,decoded,improved
+BG_134,9,addition,decoded,none,decoded,decoded,unchanged
+BG_168,1,addition,decoded,none,thresholded,no preference,worsened
+BG_217,6,addition,decoded,decoded,decoded,decoded,worsened
+BG_M_006,24,removal,none,decoded,thresholded,no preference,improved
+BG_M_029,1,removal,thresholded,decoded,thresholded,thresholded,worsened
+DE_001,30,removal,thresholded,thresholded,thresholded,thresholded,unchanged
+DE_035,13,removal,thresholded,thresholded,decoded,thresholded,worsened
+DE_051,15,removal,decoded,none,decoded,decoded,unchanged
+DE_078,3,addition,decoded,none,decoded,decoded,worsened
+DE_078,36,addition,thresholded,thresholded,decoded,thresholded,unchanged
+DE_107,8,addition,decoded,decoded,thresholded,decoded,unchanged
+DE_122,13,addition,none,thresholded,thresholded,thresholded,worsened
+DE_135,21,addition,none,none,thresholded,no preference,worsened
+DE_135,26,removal,thresholded,decoded,thresholded,thresholded,worsened
+DE_191,72,removal,decoded,decoded,decoded,decoded,improved
+DE_270,10,addition,decoded,none,decoded,decoded,unchanged
+DE_283,32,addition,decoded,decoded,thresholded,decoded,worsened
+DE_294,23,addition,thresholded,none,decoded,no preference,improved
+DE_300,6,removal,thresholded,thresholded,thresholded,thresholded,unchanged
+DE_M_005,56,addition,decoded,decoded,decoded,decoded,worsened
+DE_M_006,45,removal,none,thresholded,thresholded,thresholded,unchanged
+DE_M_017,23,addition,none,decoded,decoded,decoded,worsened
+DE_M_017,27,mixed,thresholded,none,decoded,no preference,unchanged
+DE_M_017,37,addition,none,thresholded,thresholded,thresholded,unchanged
+EL_033,17,addition,decoded,none,decoded,decoded,unchanged
+EL_033,25,removal,decoded,decoded,decoded,decoded,unchanged
+EL_072,14,addition,decoded,thresholded,decoded,decoded,unchanged
+EL_081,15,addition,decoded,thresholded,decoded,decoded,unchanged
+EL_146,3,addition,none,thresholded,decoded,no preference,unchanged
+EL_171,12,removal,none,decoded,decoded,decoded,improved
+EL_218,12,removal,decoded,decoded,decoded,decoded,unchanged
+EL_259,9,addition,decoded,thresholded,thresholded,thresholded,unchanged
+EL_274,33,removal,none,thresholded,thresholded,thresholded,unchanged
+EL_288,18,addition,decoded,decoded,thresholded,decoded,improved
+EL_288,34,addition,decoded,thresholded,decoded,decoded,improved
+EN_097,12,addition,decoded,decoded,decoded,decoded,unchanged
+EN_213,15,removal,thresholded,none,decoded,no preference,unchanged
+EN_213,28,addition,decoded,thresholded,thresholded,thresholded,worsened
+EN_251,3,removal,thresholded,decoded,decoded,decoded,unchanged
+EN_363,10,removal,thresholded,decoded,thresholded,thresholded,unchanged
+EN_363,19,addition,decoded,thresholded,thresholded,thresholded,worsened
+EN_363,6,addition,decoded,decoded,decoded,decoded,unchanged
+EN_M_013,29,removal,thresholded,thresholded,decoded,thresholded,unchanged
+EN_M_032,11,removal,thresholded,thresholded,thresholded,thresholded,unchanged
+FR_002,5,addition,decoded,decoded,decoded,decoded,worsened
+FR_027,28,removal,thresholded,none,decoded,no preference,improved
+FR_057,32,addition,decoded,decoded,thresholded,decoded,unchanged
+FR_058,11,addition,thresholded,none,decoded,no preference,unchanged
+FR_086,17,addition,decoded,decoded,decoded,decoded,unchanged
+FR_106,13,removal,thresholded,thresholded,thresholded,thresholded,unchanged
+FR_118,16,addition,none,thresholded,thresholded,thresholded,unchanged
+FR_143,22,removal,thresholded,thresholded,decoded,thresholded,worsened
+FR_M_027,4,removal,thresholded,decoded,decoded,decoded,unchanged
+HE_006,3,removal,thresholded,decoded,decoded,decoded,unchanged
+HE_008,6,addition,decoded,decoded,decoded,decoded,worsened
+HE_021,21,addition,thresholded,thresholded,thresholded,thresholded,worsened
+HE_021,22,addition,decoded,thresholded,decoded,decoded,improved
+HE_029,16,removal,thresholded,decoded,decoded,decoded,unchanged
+HE_031,15,addition,none,thresholded,thresholded,thresholded,worsened
+HE_032,22,removal,thresholded,decoded,decoded,decoded,improved
+HE_032,33,removal,thresholded,none,thresholded,thresholded,improved
+HE_043,11,removal,thresholded,thresholded,thresholded,thresholded,unchanged
+HE_043,4,addition,decoded,decoded,decoded,decoded,unchanged
+HE_056,5,removal,decoded,none,decoded,decoded,improved
+HE_063,5,removal,thresholded,decoded,thresholded,thresholded,improved
+HE_075,26,addition,decoded,none,thresholded,no preference,improved
+HE_085,21,addition,decoded,thresholded,decoded,decoded,worsened
+HE_087,13,addition,decoded,decoded,thresholded,decoded,worsened
+HE_087,41,addition,decoded,decoded,decoded,decoded,unchanged
+HE_098,12,removal,decoded,none,thresholded,no preference,unchanged
+HE_105,15,addition,decoded,decoded,thresholded,decoded,worsened
+HE_122,3,addition,thresholded,thresholded,decoded,thresholded,worsened
+HE_124,11,addition,none,thresholded,thresholded,thresholded,worsened
+HE_131,34,addition,decoded,none,decoded,decoded,unchanged
+HE_144,15,addition,decoded,decoded,decoded,decoded,improved
+HE_177,21,removal,thresholded,decoded,decoded,decoded,unchanged
+HE_180,46,addition,thresholded,thresholded,decoded,thresholded,worsened
+HE_180,75,addition,decoded,thresholded,decoded,decoded,worsened
+HE_181,13,removal,thresholded,thresholded,thresholded,thresholded,improved
+HE_181,15,removal,none,thresholded,thresholded,thresholded,improved
+HE_181,4,removal,none,none,thresholded,no preference,unchanged
+HE_183,13,addition,none,none,thresholded,no preference,unchanged
+HE_194,30,addition,decoded,thresholded,decoded,decoded,worsened
+HE_217,13,removal,none,decoded,decoded,decoded,improved
+HE_M_020,2,removal,decoded,decoded,decoded,decoded,improved
+HE_M_032,13,removal,decoded,decoded,decoded,decoded,improved
+HE_M_032,15,removal,decoded,decoded,decoded,decoded,improved
+HE_M_032,3,removal,thresholded,none,decoded,no preference,unchanged
+HE_M_032,7,removal,thresholded,decoded,thresholded,thresholded,improved
+HE_M_037,27,addition,decoded,decoded,decoded,decoded,worsened
+IT_037,31,removal,thresholded,thresholded,decoded,thresholded,improved
+IT_054,26,addition,none,thresholded,thresholded,thresholded,unchanged
+IT_055,4,addition,decoded,thresholded,decoded,decoded,unchanged
+IT_057,17,mixed,thresholded,thresholded,decoded,thresholded,unchanged
+IT_059,14,addition,none,thresholded,decoded,no preference,worsened
+IT_083,4,removal,thresholded,decoded,thresholded,thresholded,worsened
+IT_128,20,removal,thresholded,thresholded,decoded,thresholded,unchanged
+IT_141,9,addition,thresholded,thresholded,decoded,thresholded,worsened
+IT_185,5,removal,decoded,decoded,decoded,decoded,improved
+IT_211,10,addition,decoded,thresholded,decoded,decoded,unchanged
+IT_211,12,addition,none,none,thresholded,no preference,unchanged
+IT_228,6,removal,none,none,decoded,no preference,unchanged
+IT_M_019,11,removal,none,decoded,thresholded,no preference,worsened
+NL_017,17,addition,decoded,decoded,decoded,decoded,unchanged
+NL_045,22,removal,thresholded,decoded,thresholded,thresholded,unchanged
+NL_058,7,addition,none,decoded,thresholded,no preference,unchanged
+NL_078,20,addition,decoded,decoded,decoded,decoded,unchanged
+NL_080,16,addition,none,none,thresholded,no preference,unchanged
+NL_137,23,addition,none,thresholded,decoded,no preference,unchanged
+NL_180,55,addition,thresholded,thresholded,thresholded,thresholded,unchanged
+NL_194,20,addition,none,decoded,decoded,decoded,unchanged
+NL_253,18,addition,none,thresholded,thresholded,thresholded,unchanged
+NL_292,9,removal,thresholded,none,thresholded,thresholded,unchanged
+NL_M_006,20,addition,none,decoded,thresholded,no preference,unchanged
+NL_M_007,10,removal,thresholded,decoded,thresholded,thresholded,unchanged
+NL_M_023,9,removal,none,thresholded,thresholded,thresholded,improved
+TR_016,18,removal,thresholded,thresholded,decoded,thresholded,worsened
+TR_035,3,addition,none,thresholded,decoded,no preference,unchanged
+TR_044,8,removal,decoded,decoded,decoded,decoded,unchanged
+TR_059,20,removal,thresholded,decoded,decoded,decoded,unchanged
+TR_071,15,mixed,decoded,decoded,decoded,decoded,unchanged
+TR_071,16,removal,thresholded,none,thresholded,thresholded,unchanged
+TR_133,17,removal,thresholded,decoded,thresholded,thresholded,unchanged
+TR_140,25,addition,decoded,thresholded,thresholded,thresholded,worsened
+TR_150,7,addition,none,thresholded,thresholded,thresholded,worsened
+TR_162,19,removal,none,decoded,decoded,decoded,improved
+TR_180,15,addition,decoded,thresholded,decoded,decoded,worsened
+TR_180,32,removal,none,decoded,thresholded,no preference,improved
+TR_191,3,removal,thresholded,none,thresholded,thresholded,unchanged
+TR_244,18,removal,thresholded,decoded,thresholded,thresholded,improved
+TR_246,2,addition,thresholded,none,thresholded,thresholded,worsened
+TR_251,2,addition,decoded,thresholded,thresholded,thresholded,unchanged
+TR_263,11,addition,decoded,thresholded,decoded,decoded,worsened
+TR_263,14,addition,decoded,decoded,decoded,decoded,improved
+TR_263,2,addition,thresholded,thresholded,thresholded,thresholded,unchanged
+TR_290,6,addition,decoded,thresholded,decoded,decoded,improved
+TR_292,33,addition,none,thresholded,decoded,no preference,unchanged
+TR_M_012,3,addition,decoded,decoded,decoded,decoded,improved
