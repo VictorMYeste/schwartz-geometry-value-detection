@@ -60,3 +60,6 @@ run_local.sh
 
 # Environment secrets
 .env
+
+# Docs
+shared
